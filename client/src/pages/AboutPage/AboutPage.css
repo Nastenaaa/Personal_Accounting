@@ -1,0 +1,22 @@
+.image-wrapper {
+  position: relative;
+  overflow: hidden;
+}
+
+.image-wrapper .image {
+  width: 100%;
+  display: block;
+  filter: grayscale(20%) brightness(0.9);
+}
+
+.image-wrapper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    rgba(120, 194, 173, 0.35),
+    rgba(86, 204, 157, 0.35)
+  );
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}

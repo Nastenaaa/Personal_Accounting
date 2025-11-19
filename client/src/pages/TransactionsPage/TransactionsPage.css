@@ -1,0 +1,10 @@
+.totals-card .min-w-0 { min-width: 0; }
+
+.totals-amount {
+  display: block;
+  line-height: 1.2;
+  font-size: clamp(1rem, 2.2vw, 1.25rem);
+  font-weight: 600;
+  word-break: break-word;
+  white-space: normal;
+}

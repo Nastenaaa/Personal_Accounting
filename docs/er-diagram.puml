@@ -1,0 +1,211 @@
+@startuml
+' ========================
+' ER diagram for Personal Accounting (actual)
+' ========================
+
+hide circle
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor White
+  BorderColor #888
+}
+
+' ------------------------
+' Lookups
+' ------------------------
+entity "category_types" as category_types {
+  *code : varchar(20)
+  --
+  name : varchar(100)
+}
+
+entity "loan_kinds" as loan_kinds {
+  *code : varchar(20)
+  --
+  name : varchar(100)
+}
+
+entity "account_states" as account_states {
+  *code : varchar(20)
+  --
+  name : varchar(100)
+}
+
+entity "account_types" as account_types {
+  *code : varchar(20)
+  --
+  name : varchar(100)
+}
+
+entity "household_roles" as household_roles {
+  *code : varchar(30)
+  --
+  name : varchar(100)
+}
+
+' ------------------------
+' Core / Security
+' ------------------------
+entity "users" as users {
+  *id : bigserial
+  --
+  name : varchar(200)
+  email : varchar(200) <<unique>>
+  password_hash : varchar(255)
+  created_at : timestamptz
+}
+
+entity "households" as households {
+  *id : bigserial
+  --
+  name : varchar(200)
+}
+
+entity "household_members" as household_members {
+  *household_id : bigint
+  *user_id : bigint
+  --
+  +role_code : varchar(30)
+}
+
+' ------------------------
+' Accounts & Categories
+' ------------------------
+entity "accounts" as accounts {
+  *id : bigserial
+  --
+  +user_id : bigint
+  household_id : bigint?
+  name : varchar(200)
+  currency : varchar(10)
+  +type_code : varchar(20)
+  +state_code : varchar(20)
+  account_number : varchar(50)
+  -- unique(user_id, name)
+}
+
+entity "categories" as categories {
+  *id : bigserial
+  --
+  name : varchar(150)
+  +category_type_code : varchar(20)
+  -- unique(name, category_type_code)
+}
+
+' ------------------------
+' Loans
+' ------------------------
+entity "loans" as loans {
+  *id : bigserial
+  --
+  +account_id : bigint
+  principal : numeric(19,2)
+  interest_rate : numeric(7,4)
+  start_date : date
+  end_date : date?
+  +loan_kind_code : varchar(20)
+}
+
+' ------------------------
+' Household goals
+' ------------------------
+entity "household_goals" as household_goals {
+  *id : bigserial
+  --
+  +household_id : bigint
+  name : varchar(200)
+  target_amount : numeric(19,2)
+  saved_amount : numeric(19,2)
+  due_date : date?
+}
+
+' ------------------------
+' Transactions
+' ------------------------
+entity "transactions" as transactions {
+  *id : bigserial
+  --
+  +account_id : bigint
+  date : date
+  amount : numeric(19,2)
+  category_id : bigint?
+  currency : varchar(10)
+  note : varchar(1000)?
+  loan_id : bigint?
+  goal_id : bigint?
+  created_at : timestamptz
+  updated_at : timestamptz?
+}
+
+' ------------------------
+' Recurring rules
+' ------------------------
+entity "recurring_rules" as recurring_rules {
+  *id : bigserial
+  --
+  +user_id : bigint
+  +account_id : bigint
+  category_id : bigint?
+  amount : numeric(19,2)
+  note : varchar(1000)?
+  cron : varchar(120)
+  timezone : varchar(60)
+  is_active : boolean
+  next_run_at : timestamptz?
+}
+
+' ------------------------
+' Transaction attachments
+' ------------------------
+entity "transaction_attachments" as transaction_attachments {
+  *id : bigserial
+  --
+  +transaction_id : bigint
+  file_name : varchar(255)
+  content_type : varchar(100)
+  size_bytes : bigint
+  data : bytea
+  created_at : timestamptz
+}
+
+' ========================
+' Relationships (crow's foot)
+' ========================
+
+' Households & members
+households ||--o{ household_members : has
+users     ||--o{ household_members : joins
+household_roles ||--o{ household_members : role
+
+' Users & Accounts
+users ||--o{ accounts : owns
+households ||--o{ accounts : shared
+
+' Lookups
+account_types  ||--o{ accounts   : type
+account_states ||--o{ accounts   : state
+category_types ||--o{ categories : kind
+loan_kinds     ||--o{ loans      : kind
+
+' Loans to accounts
+accounts ||--o{ loans : has
+
+' Household goals
+households ||--o{ household_goals : plans
+
+' Transactions
+accounts        ||--o{ transactions : posts
+categories      ||--o{ transactions : classifies
+loans           ||--o{ transactions : accruals
+household_goals ||--o{ transactions : for_goal
+
+' Recurring rules
+users     ||--o{ recurring_rules : owns
+accounts  ||--o{ recurring_rules : for_account
+categories ||--o{ recurring_rules : rule_category
+
+' Attachments to transactions
+transactions ||--o{ transaction_attachments : files
+
+@enduml

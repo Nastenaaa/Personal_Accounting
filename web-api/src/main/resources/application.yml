@@ -1,0 +1,32 @@
+server:
+  port: 8443
+  ssl:
+    enabled: true
+    key-store: classpath:keystore.p12
+    key-store-password: changeit
+    key-store-type: PKCS12
+app:
+  jwt:
+    secret: "SOME_LONG_RANDOM_WITH_LEN_32+_CHARS_SECRET_1234567890"
+    ttl-seconds: 3600
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/personal_accounting
+    username: postgres
+    password: admin
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.format_sql: true
+      hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
